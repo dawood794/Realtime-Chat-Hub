@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Real-Time Chat Hub</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: #0f172a;
+            color: #e2e8f0;
+            margin: 0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+        }
+
+        .chat-container {
+            width: 100%;
+            max-width: 450px;
+            height: 85vh;
+            background: #1e293b;
+            border-radius: 12px;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.4);
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            border: 1px solid #334155;
+        }
+
+        .chat-header {
+            background: #0f172a;
+            padding: 15px;
+            text-align: center;
+            font-weight: bold;
+            font-size: 18px;
+            color: #38bdf8;
+            border-bottom: 1px solid #334155;
+            letter-spacing: 0.5px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 15px 20px;
+        }
+
+        /* Status counter badge element */
+        .status-badge {
+            font-size: 12px;
+            background: rgba(34, 197, 94, 0.1);
+            border: 1px solid rgba(34, 197, 94, 0.3);
+            color: #4ade80;
+            padding: 4px 8px;
+            border-radius: 20px;
+            font-weight: normal;
+        }
+
+        .messages-window {
+            flex: 1;
+            padding: 20px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .msg-bubble {
+            background: #334155;
+            padding: 10px 14px;
+            border-radius: 8px;
+            max-width: 75%;
+            width: fit-content;
+            word-break: break-word;
+            font-size: 14px;
+            line-height: 1.4;
+        }
+
+        .msg-bubble strong {
+            color: #f472b6;
+            display: block;
+            font-size: 11px;
+            margin-bottom: 2px;
+            text-transform: uppercase;
+        }
+
+        .chat-footer {
+            padding: 15px;
+            background: #0f172a;
+            display: flex;
+            gap: 10px;
+            border-top: 1px solid #334155;
+        }
+
+        #usernameInput {
+            width: 80px;
+            background: #1e293b;
+            border: 1px solid #475569;
+            color: #fff;
+            padding: 8px;
+            border-radius: 6px;
+            font-family: inherit;
+            text-align: center;
+        }
+
+        #messageInput {
+            flex: 1;
+            background: #1e293b;
+            border: 1px solid #475569;
+            color: #fff;
+            padding: 8px 12px;
+            border-radius: 6px;
+            font-family: inherit;
+        }
+
+        #messageInput:focus, #usernameInput:focus {
+            outline: none;
+            border-color: #38bdf8;
+        }
+
+        #sendBtn {
+            background: #0ea5e9;
+            color: #fff;
+            border: none;
+            padding: 8px 16px;
+            border-radius: 6px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+
+        #sendBtn:hover {
+            background: #0284c7;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="chat-container">
+        <div class="chat-header">
+            <span>🌐 CHAT HUB</span>
+            <div class="status-badge" id="userCountText">🟢 0 Online</div>
+        </div>
+        
+        <div class="messages-window" id="messagesWindow"></div>
+
+        <form class="chat-footer" id="chatForm">
+            <input type="text" id="usernameInput" value="Guest" placeholder="Name" maxlength="8">
+            <input type="text" id="messageInput" placeholder="Type a message..." autocomplete="off" required>
+            <button type="submit" id="sendBtn">Send</button>
+        </form>
+    </div>
+
+    <script src="/socket.io/socket.io.js"></script>
+    <script>
+        const socket = io();
+
+        const form = document.getElementById('chatForm');
+        const messageInput = document.getElementById('messageInput');
+        const usernameInput = document.getElementById('usernameInput');
+        const windowDisplay = document.getElementById('messagesWindow');
+        const userCountText = document.getElementById('userCountText');
+
+        form.addEventListener('submit', (e) => {
+            e.preventDefault();
+            
+            const messagePayload = {
+                user: usernameInput.value.trim() || 'Guest',
+                text: messageInput.value.trim()
+            };
+
+            socket.emit('chat message', messagePayload);
+            messageInput.value = '';
+            messageInput.focus();
+        });
+
+        socket.on('chat message', (data) => {
+            const messageElement = document.createElement('div');
+            messageElement.classList.add('msg-bubble');
+            messageElement.innerHTML = `<strong>${data.user}</strong>${data.text}`;
+            windowDisplay.appendChild(messageElement);
+            windowDisplay.scrollTop = windowDisplay.scrollHeight;
+        });
+
+        // Catch the user updates flying off the server architecture stream
+        socket.on('user count update', (count) => {
+            userCountText.innerText = `🟢 ${count} Online`;
+        });
+    </script>
+</body>
+</html>
